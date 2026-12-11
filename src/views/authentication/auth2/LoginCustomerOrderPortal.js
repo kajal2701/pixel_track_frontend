@@ -18,6 +18,7 @@ import toast from 'react-hot-toast';
 import PageContainer from 'src/components/container/PageContainer';
 import Logo from 'src/assets/images/logos/logo.png';
 import authService from 'src/services/authService';
+import { setAuthSession } from 'src/utils/authSession';
 
 const LoginCustomerOrderPortal = () => {
   const [showCode, setShowCode] = useState(false);
@@ -62,11 +63,8 @@ const LoginCustomerOrderPortal = () => {
         throw new Error('Invalid customer response: missing customer information');
       }
 
-      // Store user data in localStorage
-      localStorage.setItem('userType', 'customer');
-      localStorage.setItem('isAuthenticated', 'true');
-      localStorage.setItem('customerData', JSON.stringify(customerData));
-      localStorage.setItem('userRole', 'customer'); // Set default role for customers
+      // Store user data and initialize 8-hour inactivity timestamp
+      setAuthSession({ userType: 'customer', userData: customerData });
 
       // Navigate to customer order history immediately
       navigate('/order/history');

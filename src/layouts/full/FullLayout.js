@@ -4,6 +4,7 @@ import { Outlet } from 'react-router-dom';
 
 import Header from './vertical/header/Header';
 import Sidebar from './vertical/sidebar/Sidebar';
+import InactivityMonitor from '../../components/auth/InactivityMonitor';
 
 const MainWrapper = styled('div')(() => ({
   display: 'flex',
@@ -30,6 +31,7 @@ const FullLayout = () => {
     <MainWrapper
       className={customizer.activeMode === 'dark' ? 'darkbg mainwrapper' : 'mainwrapper'}
     >
+      <InactivityMonitor />
       {/* ------------------------------------------- */}
       {/* Sidebar */}
       {/* ------------------------------------------- */}

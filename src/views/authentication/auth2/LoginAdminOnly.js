@@ -18,6 +18,7 @@ import toast from 'react-hot-toast';
 import PageContainer from 'src/components/container/PageContainer';
 import Logo from 'src/assets/images/logos/logo.png';
 import adminAuthService from 'src/services/adminAuthService';
+import { setAuthSession } from 'src/utils/authSession';
 
 const LoginAdminOnly = () => {
   const [showPassword, setShowPassword] = useState(false);
@@ -61,11 +62,8 @@ const LoginAdminOnly = () => {
         throw new Error('Invalid admin response: missing role information');
       }
 
-      // Store admin data in localStorage
-      localStorage.setItem('userType', 'admin');
-      localStorage.setItem('isAuthenticated', 'true');
-      localStorage.setItem('adminData', JSON.stringify(adminData));
-      localStorage.setItem('userRole', adminData.role);
+      // Store admin data and initialize 8-hour inactivity timestamp
+      setAuthSession({ userType: 'admin', userData: adminData });
 
       // Navigate to correct dashboard based on role
       if (adminData.role === 'production tech') {

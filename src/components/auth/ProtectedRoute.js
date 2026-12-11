@@ -1,14 +1,40 @@
-import React from 'react';
-import { Navigate } from 'react-router-dom';
+import React, { useEffect } from 'react';
+import { Navigate, useNavigate } from 'react-router-dom';
+import toast from 'react-hot-toast';
+import {
+  clearAuthSession,
+  getLoginRoute,
+  isSessionExpired,
+} from '../../utils/authSession';
+
+const SessionExpiredRedirect = ({ userType }) => {
+  const navigate = useNavigate();
+
+  useEffect(() => {
+    const prevUserType = clearAuthSession() || userType;
+    toast.error('Session expired due to inactivity. Please log in again.', {
+      id: 'inactivity-logout',
+    });
+    navigate(getLoginRoute(prevUserType), { replace: true });
+  }, [navigate, userType]);
+
+  return null;
+};
 
 const ProtectedRoute = ({ children, allowedUserType, allowedRoles }) => {
   const userType = localStorage.getItem('userType');
-  
+
+
   // If no user type, redirect to login
   if (!userType) {
     return <Navigate to="/login" replace />;
   }
-  
+
+  // If session exceeded 8 hours of inactivity, clear session and redirect
+  if (isSessionExpired()) {
+    return <SessionExpiredRedirect userType={userType} />;
+  }
+
   // If user type doesn't match allowed type, redirect to appropriate dashboard
   if (userType !== allowedUserType) {
     if (userType === 'admin') {
@@ -36,7 +62,7 @@ const ProtectedRoute = ({ children, allowedUserType, allowedRoles }) => {
       return <Navigate to="/admin/dashboard" replace />;
     }
   }
-  
+
   // User type (and role) matches, allow access
   return children;
 };

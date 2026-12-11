@@ -4,19 +4,20 @@ import { useSelector } from 'react-redux';
 import img1 from 'src/assets/images/profile/user-1.jpg';
 import { IconPower } from '@tabler/icons';
 import { useNavigate } from 'react-router-dom';
+import { clearAuthSession, getLoginRoute } from 'src/utils/authSession';
 
 export const Profile = () => {
   const customizer = useSelector((state) => state.customizer);
   const lgUp = useMediaQuery((theme) => theme.breakpoints.up('lg'));
   const hideMenu = lgUp ? customizer.isCollapse && !customizer.isSidebarHover : '';
   const navigate = useNavigate();
-  
+
   // Get user type and data for display
   const userType = localStorage.getItem('userType');
-  
+
   let userName = 'User';
   let userRole = userType === 'admin' ? 'Administrator' : 'Customer';
-  
+
   if (userType === 'admin') {
     const adminData = JSON.parse(localStorage.getItem('adminData') || '{}');
     userName = adminData.username || 'Admin User';
@@ -26,17 +27,10 @@ export const Profile = () => {
   }
 
   const handleLogout = () => {
-    // Clear all user data from localStorage
-    localStorage.removeItem('userType');
-    localStorage.removeItem('isAuthenticated');
-    localStorage.removeItem('adminData');
-    localStorage.removeItem('customerData');
-    localStorage.removeItem('userRole');
-    
-    // Redirect to login page
-    navigate('/login');
+    const prevUserType = clearAuthSession();
+    navigate(getLoginRoute(prevUserType));
   };
-  
+
   return (
     <Box
       display={'flex'}
@@ -54,10 +48,10 @@ export const Profile = () => {
           </Box>
           <Box sx={{ ml: 'auto' }}>
             <Tooltip title="Logout" placement="top">
-              <IconButton 
-                color="primary" 
-                onClick={handleLogout} 
-                aria-label="logout" 
+              <IconButton
+                color="primary"
+                onClick={handleLogout}
+                aria-label="logout"
                 size="small"
               >
                 <IconPower size="20" />
