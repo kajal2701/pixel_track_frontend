@@ -15,6 +15,7 @@ const UserProfile = Loadable(lazy(() => import('../views/apps/user-profile/UserP
 const AccountSetting = Loadable(
   lazy(() => import('../views/pages/account-setting/AccountSetting')),
 );
+const ProfileSettings = Loadable(lazy(() => import('../views/profile/ProfileSettings')));
 
 
 
@@ -117,6 +118,9 @@ const Router = [
 
       // ── NEW: Customer invoice routes ───────────────────────────────────
       { path: '/invoices', element: <ProtectedRoute allowedUserType="customer"><CustomerInvoices /></ProtectedRoute> },
+
+      // ── Shared Profile & 2FA Security ──────────────────────────────────
+      { path: '/profile', element: <ProtectedRoute allowedUserType={['admin', 'customer']}><ProfileSettings /></ProtectedRoute> },
 
       // ── EXISTING: kept exactly as before ──────────────────────────────
       { path: '/user-profile', element: <UserProfile /> },

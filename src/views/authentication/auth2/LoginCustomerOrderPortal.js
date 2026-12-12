@@ -18,12 +18,15 @@ import toast from 'react-hot-toast';
 import PageContainer from 'src/components/container/PageContainer';
 import Logo from 'src/assets/images/logos/logo.png';
 import authService from 'src/services/authService';
+import twoFactorService from 'src/services/twoFactorService';
+import TwoFactorOtpInput from 'src/components/auth/TwoFactorOtpInput';
 import { setAuthSession } from 'src/utils/authSession';
 
 const LoginCustomerOrderPortal = () => {
   const [showCode, setShowCode] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [twoFactorChallenge, setTwoFactorChallenge] = useState(null);
 
   const theme = useTheme();
   const { palette } = theme;
@@ -42,45 +45,69 @@ const LoginCustomerOrderPortal = () => {
     },
   });
 
+  const completeCustomerLogin = (customerData, toastId) => {
+    if (!customerData.customer_number) {
+      throw new Error('Invalid customer response: missing customer information');
+    }
+
+    // Store user data and initialize 8-hour inactivity timestamp
+    setAuthSession({ userType: 'customer', userData: customerData });
+
+    // Navigate to customer order history immediately
+    navigate('/order/history');
+
+    setTimeout(() => {
+      toast.success('Login successful!', toastId ? { id: toastId } : undefined);
+    }, 100);
+  };
+
   // Handle form submission
   const onSubmit = async (data) => {
     if (loading) return;
     setError('');
     setLoading(true);
+    const loadingToast = toast.loading('Logging in...');
 
     try {
-      // Show loading toast
-      const loadingToast = toast.loading('Logging in...');
-
       const response = await authService.login(
         data.customer_number,
         data.password
       );
 
-      // Check customer data structure (customer data doesn't have role field)
-      const customerData = response.customer || {};
-      if (!customerData.customer_number) {
-        throw new Error('Invalid customer response: missing customer information');
+      if (response.requiresTwoFactor) {
+        toast.success('Verification code sent to your email.', { id: loadingToast });
+        setTwoFactorChallenge({
+          challengeToken: response.challengeToken,
+          maskedEmail: response.maskedEmail,
+        });
+        return;
       }
 
-      // Store user data and initialize 8-hour inactivity timestamp
-      setAuthSession({ userType: 'customer', userData: customerData });
-
-      // Navigate to customer order history immediately
-      navigate('/order/history');
-
-      // Show success toast after navigation
-      setTimeout(() => {
-        toast.success('Login successful!', {
-          id: loadingToast,
-        });
-      }, 100);
+      completeCustomerLogin(response.customer || {}, loadingToast);
     } catch (err) {
-      // Handle different error responses
+      toast.dismiss(loadingToast);
       const errorMessage = err.message || 'Login failed. Please try again.';
       setError(errorMessage);
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleVerifyTwoFactor = async (otp) => {
+    const res = await twoFactorService.verifyLoginOtp(
+      twoFactorChallenge.challengeToken,
+      otp
+    );
+    completeCustomerLogin(res.customer || {});
+  };
+
+  const handleResendTwoFactor = async () => {
+    const res = await twoFactorService.resendLoginOtp(twoFactorChallenge.challengeToken);
+    toast.success('A new verification code has been sent to your email.');
+    if (res.maskedEmail) {
+      setTwoFactorChallenge((prev) =>
+        prev ? { ...prev, maskedEmail: res.maskedEmail } : prev
+      );
     }
   };
 
@@ -163,39 +190,54 @@ const LoginCustomerOrderPortal = () => {
             }}
           >
             <Box sx={{ p: '32px 36px 36px' }}>
-              {/* Title */}
-              <Typography
-                variant="h5"
-                sx={{
-                  fontWeight: 700,
-                  color: palette.text.primary,
-                  mb: 0.5,
-                  letterSpacing: '-0.3px',
-                }}
-              >
-                Customer Order Portal
-              </Typography>
+              {twoFactorChallenge ? (
+                <TwoFactorOtpInput
+                  maskedEmail={twoFactorChallenge.maskedEmail}
+                  title="Two-Factor Verification"
+                  submitLabel="Verify & Login"
+                  cancelLabel="Back to Customer Login"
+                  onVerify={handleVerifyTwoFactor}
+                  onResend={handleResendTwoFactor}
+                  onCancel={() => {
+                    setTwoFactorChallenge(null);
+                    setError('');
+                  }}
+                />
+              ) : (
+                <>
+                  {/* Title */}
+                  <Typography
+                    variant="h5"
+                    sx={{
+                      fontWeight: 700,
+                      color: palette.text.primary,
+                      mb: 0.5,
+                      letterSpacing: '-0.3px',
+                    }}
+                  >
+                    Customer Order Portal
+                  </Typography>
 
-              <Typography
-                variant="body2"
-                sx={{
-                  color: palette.text.secondary,
-                  mb: 3.5,
-                  fontSize: '0.85rem',
-                }}
-              >
-                Enter your credentials to access your orders
-              </Typography>
+                  <Typography
+                    variant="body2"
+                    sx={{
+                      color: palette.text.secondary,
+                      mb: 3.5,
+                      fontSize: '0.85rem',
+                    }}
+                  >
+                    Enter your credentials to access your orders
+                  </Typography>
 
-              {/* Error Alert */}
-              {error && (
-                <Alert severity="error" sx={{ mb: 2.5 }}>
-                  {error}
-                </Alert>
-              )}
+                  {/* Error Alert */}
+                  {error && (
+                    <Alert severity="error" sx={{ mb: 2.5 }}>
+                      {error}
+                    </Alert>
+                  )}
 
-              {/* Form */}
-              <form onSubmit={handleSubmit(onSubmit)}>
+                  {/* Form */}
+                  <form onSubmit={handleSubmit(onSubmit)}>
                 {/* Customer Number */}
                 <Box sx={{ mb: 2.5 }}>
                   <Typography
@@ -343,6 +385,8 @@ const LoginCustomerOrderPortal = () => {
                   )}
                 </Button>
               </form>
+                </>
+              )}
             </Box>
           </Card>
         </Box>

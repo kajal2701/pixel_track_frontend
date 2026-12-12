@@ -35,8 +35,14 @@ const ProtectedRoute = ({ children, allowedUserType, allowedRoles }) => {
     return <SessionExpiredRedirect userType={userType} />;
   }
 
-  // If user type doesn't match allowed type, redirect to appropriate dashboard
-  if (userType !== allowedUserType) {
+  // If user type doesn't match allowed type(s), redirect to appropriate dashboard
+  const allowedTypes = Array.isArray(allowedUserType)
+    ? allowedUserType
+    : allowedUserType
+      ? [allowedUserType]
+      : [];
+
+  if (allowedTypes.length > 0 && !allowedTypes.includes(userType)) {
     if (userType === 'admin') {
       return <Navigate to="/admin/dashboard" replace />;
     } else if (userType === 'customer') {

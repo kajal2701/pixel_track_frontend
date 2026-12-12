@@ -34,6 +34,22 @@ export const setAuthSession = ({ userType, userData }) => {
 };
 
 /**
+ * Updates stored user/customer profile object in localStorage without resetting session state.
+ * @param {{ userType: 'admin'|'customer', userData: object }} params
+ */
+export const updateAuthUserData = ({ userType, userData }) => {
+  if (!userData) return;
+  if (userType === 'admin') {
+    localStorage.setItem('adminData', JSON.stringify(userData));
+    if (userData.role) {
+      localStorage.setItem('userRole', userData.role);
+    }
+  } else if (userType === 'customer') {
+    localStorage.setItem('customerData', JSON.stringify(userData));
+  }
+};
+
+/**
  * Clears all session keys from localStorage and returns the previous userType.
  * @returns {string|null}
  */

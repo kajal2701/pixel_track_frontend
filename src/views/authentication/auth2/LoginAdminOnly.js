@@ -18,12 +18,15 @@ import toast from 'react-hot-toast';
 import PageContainer from 'src/components/container/PageContainer';
 import Logo from 'src/assets/images/logos/logo.png';
 import adminAuthService from 'src/services/adminAuthService';
+import twoFactorService from 'src/services/twoFactorService';
+import TwoFactorOtpInput from 'src/components/auth/TwoFactorOtpInput';
 import { setAuthSession } from 'src/utils/authSession';
 
 const LoginAdminOnly = () => {
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [twoFactorChallenge, setTwoFactorChallenge] = useState(null);
   
   const theme = useTheme();
   const { palette } = theme;
@@ -42,48 +45,73 @@ const LoginAdminOnly = () => {
     },
   });
 
+  const completeAdminLogin = (adminData, toastId) => {
+    if (!adminData.role) {
+      throw new Error('Invalid admin response: missing role information');
+    }
+
+    // Store admin data and initialize 8-hour inactivity timestamp
+    setAuthSession({ userType: 'admin', userData: adminData });
+
+    // Navigate to correct dashboard based on role
+    if (adminData.role === 'production tech') {
+      navigate('/admin/production');
+    } else {
+      navigate('/admin/orders');
+    }
+
+    setTimeout(() => {
+      toast.success('Login successful!', toastId ? { id: toastId } : undefined);
+    }, 100);
+  };
+
   // Handle form submission
   const onSubmit = async (data) => {
-     if (loading) return;
+    if (loading) return;
     setError('');
     setLoading(true);
+    const loadingToast = toast.loading('Authenticating...');
 
     try {
-      // Show loading toast
-      const loadingToast = toast.loading('Authenticating...');
-
       const response = await adminAuthService.login(
         data.username,
         data.password
       );
-      // Check if admin data has role field
-      const adminData = response.admin || {};
-      if (!adminData.role) {
-        throw new Error('Invalid admin response: missing role information');
-      }
 
-      // Store admin data and initialize 8-hour inactivity timestamp
-      setAuthSession({ userType: 'admin', userData: adminData });
-
-      // Navigate to correct dashboard based on role
-      if (adminData.role === 'production tech') {
-        navigate('/admin/production');
-      } else {
-        navigate('/admin/orders');
-      }
-      
-      // Show success toast after navigation
-      setTimeout(() => {
-        toast.success('Login successful!', {
-          id: loadingToast,
+      if (response.requiresTwoFactor) {
+        toast.success('Verification code sent to your email.', { id: loadingToast });
+        setTwoFactorChallenge({
+          challengeToken: response.challengeToken,
+          maskedEmail: response.maskedEmail,
         });
-      }, 100);
+        return;
+      }
+
+      completeAdminLogin(response.admin || {}, loadingToast);
     } catch (err) {
-      // Handle different error responses
+      toast.dismiss(loadingToast);
       const errorMessage = err.message || 'Login failed. Please try again.';
       setError(errorMessage);
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleVerifyTwoFactor = async (otp) => {
+    const res = await twoFactorService.verifyLoginOtp(
+      twoFactorChallenge.challengeToken,
+      otp
+    );
+    completeAdminLogin(res.admin || {});
+  };
+
+  const handleResendTwoFactor = async () => {
+    const res = await twoFactorService.resendLoginOtp(twoFactorChallenge.challengeToken);
+    toast.success('A new verification code has been sent to your email.');
+    if (res.maskedEmail) {
+      setTwoFactorChallenge((prev) =>
+        prev ? { ...prev, maskedEmail: res.maskedEmail } : prev
+      );
     }
   };
 
@@ -163,40 +191,54 @@ const LoginAdminOnly = () => {
            
 
             <Box sx={{ p: '32px 36px 36px' }}>
+              {twoFactorChallenge ? (
+                <TwoFactorOtpInput
+                  maskedEmail={twoFactorChallenge.maskedEmail}
+                  title="Admin 2FA Verification"
+                  submitLabel="Verify & Login"
+                  cancelLabel="Back to Admin Login"
+                  onVerify={handleVerifyTwoFactor}
+                  onResend={handleResendTwoFactor}
+                  onCancel={() => {
+                    setTwoFactorChallenge(null);
+                    setError('');
+                  }}
+                />
+              ) : (
+                <>
+                  {/* Title */}
+                  <Typography
+                    variant="h5"
+                    sx={{
+                      fontWeight: 700,
+                      color: palette.text.primary,
+                      mb: 0.5,
+                      letterSpacing: '-0.3px',
+                    }}
+                  >
+                    Admin Portal
+                  </Typography>
 
-              {/* Title */}
-              <Typography
-                variant="h5"
-                sx={{
-                  fontWeight: 700,
-                  color: palette.text.primary,
-                  mb: 0.5,
-                  letterSpacing: '-0.3px',
-                }}
-              >
-                Admin Portal
-              </Typography>
+                  <Typography
+                    variant="body2"
+                    sx={{
+                      color: palette.text.secondary,
+                      mb: 3.5,
+                      fontSize: '0.85rem',
+                    }}
+                  >
+                    Sign in with your admin credentials
+                  </Typography>
 
-              <Typography
-                variant="body2"
-                sx={{
-                  color: palette.text.secondary,
-                  mb: 3.5,
-                  fontSize: '0.85rem',
-                }}
-              >
-                Sign in with your admin credentials
-              </Typography>
+                  {/* Error Alert */}
+                  {error && (
+                    <Alert severity="error" sx={{ mb: 2.5 }}>
+                      {error}
+                    </Alert>
+                  )}
 
-              {/* Error Alert */}
-              {error && (
-                <Alert severity="error" sx={{ mb: 2.5 }}>
-                  {error}
-                </Alert>
-              )}
-
-              {/* Form */}
-              <form onSubmit={handleSubmit(onSubmit)}>
+                  {/* Form */}
+                  <form onSubmit={handleSubmit(onSubmit)}>
                 {/* Username */}
                 <Box sx={{ mb: 2.5 }}>
                   <Typography
@@ -323,6 +365,8 @@ const LoginAdminOnly = () => {
                   )}
                 </Button>
               </form>
+                </>
+              )}
 
             </Box>
           </Card>

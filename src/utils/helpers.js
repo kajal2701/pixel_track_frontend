@@ -598,3 +598,40 @@ export const decodeInvoiceToken = (token) => {
   }
   return null;
 };
+
+export const ACCOUNT_FIELDS_BY_TYPE = {
+  admin: [
+    { key: 'username', label: 'Username' },
+    { key: 'role', label: 'Role' },
+    { key: 'email', label: 'Email' },
+    { key: 'status', label: 'Status' },
+  ],
+  customer: [
+    { key: 'customer_number', label: 'Customer Number' },
+    { key: 'company_name', label: 'Company Name' },
+    { key: 'contact_name', label: 'Contact Name' },
+    { key: 'email', label: 'Email' },
+    { key: 'phone', label: 'Phone' },
+    { key: 'status', label: 'Status' },
+    { key: 'delivery_address', label: 'Delivery Address', fullWidth: true },
+  ],
+};
+
+export const readStoredAccount = (userType) => {
+  try {
+    const key = userType === 'admin' ? 'adminData' : 'customerData';
+    return JSON.parse(localStorage.getItem(key) || '{}');
+  } catch {
+    return {};
+  }
+};
+
+export const getHomePath = (userType, role) => {
+  if (userType === 'customer') return '/order/history';
+  return role === 'production tech' ? '/admin/production' : '/admin/orders';
+};
+
+export const getProfileBreadcrumbs = (userType, role) => [
+  { to: getHomePath(userType, role), title: 'Home' },
+  { title: 'My Profile & 2FA Security' },
+];

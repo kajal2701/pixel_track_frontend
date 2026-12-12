@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { Box, Menu, Avatar, Typography, Divider, Button, IconButton } from '@mui/material';
 import * as dropdownData from './data';
 
-import { IconMail } from '@tabler/icons';
+import { IconMail, IconShieldCheck } from '@tabler/icons';
 import { Stack } from '@mui/system';
 
 import ProfileImg from 'src/assets/images/profile/user-1.jpg';
@@ -157,7 +157,18 @@ const Profile = () => {
                 </Box>
               </Box>
             ))} */}
-            <Box mt={2}>
+            <Box mt={2} display="flex" flexDirection="column" gap={1.5}>
+              <Button
+                component={Link}
+                to="/profile"
+                variant="contained"
+                color="primary"
+                fullWidth
+                startIcon={<IconShieldCheck size={18} />}
+                onClick={handleClose2}
+              >
+                My Profile &amp; 2FA Security
+              </Button>
               <Button
                 variant="outlined"
                 color="primary"
