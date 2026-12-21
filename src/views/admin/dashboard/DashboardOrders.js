@@ -13,7 +13,7 @@ import DataTable from '../../../components/shared/DataTable';
 
 import orderService from '../../../services/orderService';
 import productionService from '../../../services/productionService';
-import { formatDate } from '../../../utils/helpers';
+import { formatDate, toExcelDate } from '../../../utils/helpers';
 
 import StatusDialog from '../orders/StatusDialog';
 import NotesDialog from '../orders/NotesDialog';
@@ -311,8 +311,8 @@ const DashboardOrders = ({ onStatsUpdate }) => {
         }
         return {
           ...o,
-          formatted_created_at: formatDate(o.created_at),
-          formatted_pickup_date: o.pickup_date ? formatDate(o.pickup_date) : '—',
+          formatted_created_at: toExcelDate(o.created_at) || '—',
+          formatted_pickup_date: o.pickup_date ? (toExcelDate(o.pickup_date) || '—') : '—',
           final_length: lengthVal,
         };
       });

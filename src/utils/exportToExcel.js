@@ -17,13 +17,32 @@ export const exportToExcel = (data, columns, sheetName = 'Sheet1', fileName = 'e
     }, {}),
   );
 
-  const worksheet = XLSX.utils.json_to_sheet(rows);
+  const EXCEL_DATE_FMT = 'dd-mmm-yy';
+  const worksheet = XLSX.utils.json_to_sheet(rows, { dateNF: EXCEL_DATE_FMT });
+
+  // Store Date values as exact whole-day Excel serials (avoids timezone offset)
+  rows.forEach((row, rowIdx) => {
+    columns.forEach((col, colIdx) => {
+      const val = row[col.label];
+      if (val instanceof Date) {
+        const cellRef = XLSX.utils.encode_cell({ r: rowIdx + 1, c: colIdx });
+        const serial =
+          (Date.UTC(val.getFullYear(), val.getMonth(), val.getDate()) - Date.UTC(1899, 11, 30)) /
+          86400000;
+        worksheet[cellRef] = { t: 'n', v: serial, z: EXCEL_DATE_FMT };
+      }
+    });
+  });
 
   // Auto-size column widths based on header + data
   worksheet['!cols'] = columns.map((col) => ({
     wch: Math.max(
       col.label.length,
-      ...rows.map((r) => String(r[col.label] || '').length),
+      ...rows.map((r) => {
+        const val = r[col.label];
+        if (val instanceof Date) return 11; // e.g. "19-Dec-26"
+        return String(val || '').length;
+      }),
       10,
     ),
   }));

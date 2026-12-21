@@ -44,6 +44,14 @@ export const formatDate = (dateStr) => {
   return `${dd}-${mm}-${yy}`;
 };
 
+export const toExcelDate = (dateStr) => {
+  if (!dateStr) return null;
+  const clean = String(dateStr).split('T')[0].split(' ')[0]; // "2026-12-19"
+  const [yy, mm, dd] = clean.split('-').map(Number);
+  if (!yy || !mm || !dd) return null;
+  return new Date(yy, mm - 1, dd);
+};
+
 export const formatDateToYYYYMMDD = (dateStr) => {
   if (!dateStr) return '';
   const clean = dateStr.split('T')[0];
