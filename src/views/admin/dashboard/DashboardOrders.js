@@ -316,7 +316,7 @@ const DashboardOrders = ({ onStatsUpdate }) => {
           final_length: lengthVal,
         };
       });
-      exportToExcel(exportData, exportColumns, 'Orders', 'Orders.xlsx');
+      await exportToExcel(exportData, exportColumns, 'Orders', 'Orders.xlsx');
     } catch (err) {
       toast.error(err.message || 'Failed to export orders.');
     }

@@ -6,14 +6,12 @@ import { useLocation } from 'react-router-dom';
 import { ListItemIcon, ListItem, Collapse, styled, ListItemText, useTheme } from '@mui/material';
 import NavItem from '../NavItem';
 import { IconChevronDown, IconChevronUp } from '@tabler/icons';
-import { useTranslation } from 'react-i18next';
 
 const NavCollapse = ({ menu, level, pathWithoutLastPart, pathDirect, onClick, hideMenu, openMenuId, onToggleMenu }) => {
   const customizer = useSelector((state) => state.customizer);
   const Icon = menu.icon;
   const theme = useTheme();
   const { pathname } = useLocation();
-  const { t } = useTranslation();
 
   // For nested (level > 1) menus, use local state; for top-level, use parent-controlled accordion
   const [localOpen, setLocalOpen] = useState(false);
@@ -125,7 +123,7 @@ const NavCollapse = ({ menu, level, pathWithoutLastPart, pathDirect, onClick, hi
           {menuIcon}
         </ListItemIcon>
         <ListItemText color="inherit">
-          {hideMenu ? '' : <>{t(`${menu.title}`)}</>}
+          {hideMenu ? '' : menu.title}
         </ListItemText>
         {!open ? <IconChevronDown size="1rem" /> : <IconChevronUp size="1rem" />}
       </ListItemStyled>

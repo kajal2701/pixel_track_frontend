@@ -457,7 +457,7 @@ DataTable.propTypes = {
   columns: PropTypes.arrayOf(
     PropTypes.shape({
       field: PropTypes.string.isRequired,
-      label: PropTypes.string.isRequired,
+      label: PropTypes.node.isRequired,
       type: PropTypes.oneOf(['text', 'avatar', 'chip']),
       render: PropTypes.func,
       avatarField: PropTypes.string,
